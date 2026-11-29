@@ -191,6 +191,26 @@ class Week78HttpIntegrationTests {
         assertThat(send("GET","/province/admin/users?cityOrgId=199002",admin,null)
                 .statusCode()).isEqualTo(404);
         String submitterId=json.readTree(submitter.body()).path("data").path("id").asText();
+        String noticeRoleId=json.readTree(send("POST","/province/admin/roles",admin,
+                Map.of("name","企业仅通知","level","ENTERPRISE",
+                        "permissionCodes",new String[]{"ENTERPRISE.NOTICE.READ"})).body())
+                .path("data").path("id").asText();
+        assertThat(send("POST","/province/admin/users",admin,
+                Map.of("orgId","199002","username","w78_notice_only",
+                        "displayName","企业仅通知人员","initialPassword","Password123!",
+                        "functionalRoleIds",new String[]{noticeRoleId})).statusCode())
+                .isEqualTo(201);
+        String noticeOnly=login("w78_notice_only","Password123!");
+        assertThat(send("GET","/enterprise/filing/options",noticeOnly,null).statusCode())
+                .isEqualTo(200);
+        assertThat(send("GET","/enterprise/reports/options",noticeOnly,null).statusCode())
+                .isEqualTo(200);
+        assertThat(send("GET","/enterprise/reports/DEMO_2026_10",noticeOnly,null).statusCode())
+                .isEqualTo(403);
+        assertThat(send("GET","/enterprise/reports/options",null,null).statusCode())
+                .isEqualTo(401);
+        assertThat(send("GET","/enterprise/reports/options",admin,null).statusCode())
+                .isEqualTo(403);
         jdbc.update("""
                 INSERT INTO enterprise_report (id,org_id,period_code,status,current_version,
                 submission_version,baseline_employment_count,period_employment_count,

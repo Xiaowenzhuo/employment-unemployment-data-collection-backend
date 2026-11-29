@@ -33,6 +33,11 @@ public class PermissionInterceptor implements HandlerInterceptor {
         if (!path.startsWith("/api/v1/")) {
             return true;
         }
+        // This identity-only options route must not match /enterprise/reports/{periodCode}.
+        if ("GET".equals(request.getMethod())
+                && "/api/v1/enterprise/reports/options".equals(path)) {
+            return true;
+        }
         String[] actual = path.substring("/api/v1".length()).split("/");
         Route selected = null;
         int best = -1;
